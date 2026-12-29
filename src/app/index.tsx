@@ -1,4 +1,5 @@
 import * as DocumentPicker from 'expo-document-picker';
+import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import {
 	ActivityIndicator,
@@ -23,6 +24,7 @@ export default function LibraryScreen() {
 	const [books, setBooks] = useState<Book[]>([]);
 	const [loading, setLoading] = useState(true);
 	const [importing, setImporting] = useState(false);
+	const router = useRouter();
 
 	const loadBooks = useCallback(async () => {
 		const list = await getBooks();
@@ -41,6 +43,14 @@ export default function LibraryScreen() {
 			}
 		})();
 	}, [loadBooks]);
+
+	useFocusEffect(
+		useCallback(() => {
+			if (!loading) {
+				loadBooks();
+			}
+		}, [loading, loadBooks]),
+	);
 
 	const handleImportBook = async () => {
 		try {
@@ -92,9 +102,29 @@ export default function LibraryScreen() {
 
 	return (
 		<SafeAreaView style={styles.container}>
-			<View style={styles.header}>
+			{/* <View style={styles.header}>
 				<Text style={styles.brand}>Wergêr</Text>
 				<Text style={styles.subtitle}>کتابخانهٔ هوشمند ترجمه کتاب</Text>
+			</View> */}
+			<View style={styles.headerRow}>
+				<View style={styles.navButtons}>
+					<TouchableOpacity
+						style={styles.navChip}
+						onPress={() => router.push('/settings')}
+					>
+						<Text style={styles.navChipText}>تنظیمات</Text>
+					</TouchableOpacity>
+					<TouchableOpacity
+						style={styles.navChip}
+						onPress={() => router.push('/glossary')}
+					>
+						<Text style={styles.navChipText}>واژه‌نامه</Text>
+					</TouchableOpacity>
+				</View>
+				<View style={styles.headerTitleBox}>
+					<Text style={styles.brand}>Wergêr</Text>
+					<Text style={styles.subtitle}>کتابخانهٔ هوشمند ترجمه کتاب</Text>
+				</View>
 			</View>
 
 			<TouchableOpacity
@@ -291,5 +321,32 @@ const styles = StyleSheet.create({
 		color: '#DC2626',
 		fontSize: 13,
 		fontWeight: '600',
+	},
+
+	headerRow: {
+		flexDirection: 'row',
+		justifyContent: 'space-between',
+		alignItems: 'center',
+		paddingVertical: 16,
+	},
+	headerTitleBox: {
+		alignItems: 'flex-end',
+	},
+	navButtons: {
+		flexDirection: 'row',
+		gap: 8,
+	},
+	navChip: {
+		backgroundColor: '#FFFFFF',
+		borderWidth: 1,
+		borderColor: '#CBD5E1',
+		paddingHorizontal: 12,
+		paddingVertical: 8,
+		borderRadius: 10,
+	},
+	navChipText: {
+		fontSize: 13,
+		fontWeight: '700',
+		color: '#0F172A',
 	},
 });

@@ -49,6 +49,12 @@ export async function initDatabase(): Promise<void> {
       target_term TEXT NOT NULL,
       FOREIGN KEY (book_id) REFERENCES books(id) ON DELETE CASCADE
     );
+
+    CREATE TABLE IF NOT EXISTS app_settings (
+      key TEXT PRIMARY KEY,
+      value TEXT NOT NULL
+    );
+
   `);
 }
 
@@ -181,4 +187,55 @@ export async function addGlossaryTerm(
 export async function deleteGlossaryTerm(termId: number): Promise<void> {
 	const db = await getDb();
 	await db.runAsync('DELETE FROM glossary WHERE id = ?', [termId]);
+}
+
+export async function getBookById(bookId: number): Promise<Book | null> {
+	const db = await getDb();
+	const row = await db.getFirstAsync<Book>(
+		`
+    SELECT
+      b.id,
+      b.title,
+      b.file_name,
+      b.source_lang,
+      b.target_lang,
+      b.created_at,
+      COUNT(c.id) AS total_chunks,
+      COALESCE(SUM(CASE WHEN c.status = 'completed' THEN 1 ELSE 0 END), 0) AS completed_chunks,
+      COALESCE(SUM(CASE WHEN c.status = 'error' THEN 1 ELSE 0 END), 0) AS error_chunks
+    FROM books b
+    LEFT JOIN chunks c ON c.book_id = b.id
+    WHERE b.id = ?
+    GROUP BY b.id
+    `,
+		[bookId],
+	);
+	return row ?? null;
+}
+
+export async function getAllSettingsMap(): Promise<Record<string, string>> {
+	const db = await getDb();
+	const rows = await db.getAllAsync<{ key: string; value: string }>(
+		'SELECT key, value FROM app_settings',
+	);
+	const map: Record<string, string> = {};
+	for (const row of rows) {
+		map[row.key] = row.value;
+	}
+	return map;
+}
+
+export async function saveSettingsMap(
+	entries: Record<string, string>,
+): Promise<void> {
+	const db = await getDb();
+	await db.withTransactionAsync(async () => {
+		for (const [key, value] of Object.entries(entries)) {
+			await db.runAsync(
+				`INSERT INTO app_settings (key, value) VALUES (?, ?)
+         ON CONFLICT(key) DO UPDATE SET value = excluded.value`,
+				[key, value],
+			);
+		}
+	});
 }
