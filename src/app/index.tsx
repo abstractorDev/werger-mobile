@@ -1,3 +1,4 @@
+import * as DocumentPicker from 'expo-document-picker';
 import { useCallback, useEffect, useState } from 'react';
 import {
 	ActivityIndicator,
@@ -15,11 +16,13 @@ import {
 	getBooks,
 	initDatabase,
 } from '../db/database';
+import { extractBookFromAsset } from '../services/epubExtractor';
 import type { Book } from '../types/werger';
 
 export default function LibraryScreen() {
 	const [books, setBooks] = useState<Book[]>([]);
 	const [loading, setLoading] = useState(true);
+	const [importing, setImporting] = useState(false);
 
 	const loadBooks = useCallback(async () => {
 		const list = await getBooks();
@@ -39,21 +42,37 @@ export default function LibraryScreen() {
 		})();
 	}, [loadBooks]);
 
-	const handleAddSampleBook = async () => {
+	const handleImportBook = async () => {
 		try {
-			const sampleChunks = [
-				'Why do cuts work? That is the central question of film editing.',
-				'Walter Murch argues that emotion sits at the top of the Rule of Six.',
-				'A blink in real life often marks the boundary of a thought, just like a cut in cinema.',
-			];
+			const result = await DocumentPicker.getDocumentAsync({
+				type: ['application/epub+zip', 'text/plain', 'text/markdown', '*/*'],
+				copyToCacheDirectory: true,
+				multiple: false,
+			});
+
+			if (result.canceled || !result.assets?.[0]) {
+				return;
+			}
+
+			const asset = result.assets[0];
+			setImporting(true);
+
+			const extracted = await extractBookFromAsset(asset);
 			await createBookWithChunks(
-				'In the Blink of an Eye (Sample)',
-				'in-the-blink-sample.epub',
-				sampleChunks,
+				extracted.title,
+				extracted.fileName,
+				extracted.chunks,
 			);
 			await loadBooks();
-		} catch (err) {
-			Alert.alert('خطا در ذخیرهٔ کتاب', String(err));
+
+			Alert.alert(
+				'کتاب اضافه شد',
+				`«${extracted.title}» با موفقیت استخراج شد.\nتعداد چانک‌های آمادهٔ ترجمه: ${extracted.chunks.length}`,
+			);
+		} catch (err: any) {
+			Alert.alert('خطا در ایمپورت کتاب', err?.message || String(err));
+		} finally {
+			setImporting(false);
 		}
 	};
 
@@ -79,12 +98,25 @@ export default function LibraryScreen() {
 			</View>
 
 			<TouchableOpacity
-				style={styles.primaryButton}
-				onPress={handleAddSampleBook}
+				style={[
+					styles.primaryButton,
+					importing && styles.primaryButtonDisabled,
+				]}
+				onPress={handleImportBook}
+				disabled={importing}
 			>
-				<Text style={styles.primaryButtonText}>
-					+ افزودن کتاب تستی (تست SQLite)
-				</Text>
+				{importing ? (
+					<View style={styles.loadingRow}>
+						<ActivityIndicator color='#FFFFFF' size='small' />
+						<Text style={styles.primaryButtonText}>
+							در حال استخراج و چانک‌بندی کتاب...
+						</Text>
+					</View>
+				) : (
+					<Text style={styles.primaryButtonText}>
+						+ افزودن کتاب (EPUB / TXT / MD)
+					</Text>
+				)}
 			</TouchableOpacity>
 
 			{loading ? (
@@ -101,8 +133,8 @@ export default function LibraryScreen() {
 					ListEmptyComponent={
 						<View style={styles.emptyBox}>
 							<Text style={styles.emptyText}>
-								هنوز کتابی در دیتابیس نیست. دکمهٔ بالا را بزن تا SQLite را تست
-								کنیم.
+								هنوز کتابی اضافه نشده است. دکمهٔ بالا را بزن و یک فایل EPUB، TXT
+								یا Markdown از حافظهٔ گوشی انتخاب کن.
 							</Text>
 						</View>
 					}
@@ -172,6 +204,14 @@ const styles = StyleSheet.create({
 		borderRadius: 12,
 		alignItems: 'center',
 		marginBottom: 16,
+	},
+	primaryButtonDisabled: {
+		opacity: 0.7,
+	},
+	loadingRow: {
+		flexDirection: 'row-reverse',
+		alignItems: 'center',
+		gap: 10,
 	},
 	primaryButtonText: {
 		color: '#FFFFFF',
