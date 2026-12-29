@@ -239,3 +239,52 @@ export async function saveSettingsMap(
 		}
 	});
 }
+
+export async function getPreviousCompletedChunk(
+	bookId: number,
+	beforeIndex: number,
+): Promise<Chunk | null> {
+	const db = await getDb();
+	const row = await db.getFirstAsync<Chunk>(
+		`SELECT * FROM chunks
+     WHERE book_id = ? AND chunk_index < ? AND status = 'completed' AND translated_text IS NOT NULL
+     ORDER BY chunk_index DESC
+     LIMIT 1`,
+		[bookId, beforeIndex],
+	);
+	return row ?? null;
+}
+
+export async function markChunksStatus(
+	chunkIds: number[],
+	status: ChunkStatus,
+	errorMessage: string | null = null,
+): Promise<void> {
+	if (chunkIds.length === 0) return;
+	const db = await getDb();
+	await db.withTransactionAsync(async () => {
+		for (const id of chunkIds) {
+			await db.runAsync(
+				'UPDATE chunks SET status = ?, error_message = ? WHERE id = ?',
+				[status, errorMessage, id],
+			);
+		}
+	});
+}
+
+export async function saveBatchTranslations(
+	results: { id: number; translatedText: string }[],
+): Promise<void> {
+	if (results.length === 0) return;
+	const db = await getDb();
+	await db.withTransactionAsync(async () => {
+		for (const item of results) {
+			await db.runAsync(
+				`UPDATE chunks
+         SET translated_text = ?, status = 'completed', error_message = NULL
+         WHERE id = ?`,
+				[item.translatedText.trim(), item.id],
+			);
+		}
+	});
+}

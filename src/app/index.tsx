@@ -175,7 +175,11 @@ export default function LibraryScreen() {
 								: 0;
 
 						return (
-							<View style={styles.card}>
+							<TouchableOpacity
+								activeOpacity={0.85}
+								style={styles.card}
+								onPress={() => router.push(`/book/${item.id}`)}
+							>
 								<View style={styles.cardHeader}>
 									<Text style={styles.bookTitle}>{item.title}</Text>
 									<Text style={styles.badge}>{progress}%</Text>
@@ -185,7 +189,9 @@ export default function LibraryScreen() {
 									چانک‌ها: {item.completed_chunks} از {item.total_chunks}{' '}
 									ترجمه‌شده
 								</Text>
-								<Text style={styles.metaText}>فایل: {item.file_name}</Text>
+								<Text style={styles.metaText} numberOfLines={1}>
+									فایل: {item.file_name}
+								</Text>
 
 								<View style={styles.progressTrack}>
 									<View
@@ -193,13 +199,16 @@ export default function LibraryScreen() {
 									/>
 								</View>
 
-								<TouchableOpacity
-									style={styles.deleteButton}
-									onPress={() => handleDelete(item)}
-								>
-									<Text style={styles.deleteText}>حذف از دیتابیس</Text>
-								</TouchableOpacity>
-							</View>
+								<View style={styles.cardFooter}>
+									<TouchableOpacity
+										style={styles.deleteButton}
+										onPress={() => handleDelete(item)}
+									>
+										<Text style={styles.deleteText}>حذف</Text>
+									</TouchableOpacity>
+									<Text style={styles.openBookHint}>ترجمه و مطالعه ←</Text>
+								</View>
+							</TouchableOpacity>
 						);
 					}}
 				/>
