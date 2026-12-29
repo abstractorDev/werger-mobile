@@ -2,6 +2,17 @@ export type ChunkStatus = 'pending' | 'processing' | 'completed' | 'error';
 
 export type TranslationMode = 'auto' | 'local' | 'server';
 
+export type ThinkingLevel = 'default' | 'low' | 'medium' | 'high';
+
+export interface AvailableModel {
+	id: string;
+	displayName: string;
+	description: string;
+	inputTokenLimit: number;
+	outputTokenLimit: number;
+	supportsThinking: boolean;
+}
+
 export interface Book {
 	id: number;
 	title: string;
