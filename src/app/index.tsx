@@ -358,4 +358,15 @@ const styles = StyleSheet.create({
 		fontWeight: '700',
 		color: '#0F172A',
 	},
+	cardFooter: {
+		flexDirection: 'row',
+		justifyContent: 'space-between',
+		alignItems: 'center',
+		marginTop: 12,
+	},
+	openBookHint: {
+		color: '#2563EB',
+		fontSize: 13,
+		fontWeight: '700',
+	},
 });
